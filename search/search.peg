@@ -1,0 +1,60 @@
+/*
+  This is a grammar file intended for use with PEG.js. It describes
+  the format we use for the global site search.
+
+  It will match things similar to the following:
+
+  * someword
+  * "some words with spaces"
+  * operator:singleWordOperand
+  * operator:
+  * operator:"operand with spaces"
+
+  Any amount of whitespace between expressions will be ignored
+  Words can include most punctuation (not ") and unicode.
+  Operators are defined by us, but could theoretically include unicode
+    or punctuation not including double quotes and colon.
+  An operand can contain an unquoted colon, but a standard string
+    expression can not or it will be parsed as an operator.
+
+
+
+  If you plan on making changes to this grammar, you can easily do test
+  runs on the PEG.js online tool:  http://pegjs.majda.cz/online
+
+  Make sure to try out a good number of edge cases after you make
+  changes. The following test string is a good baseline:
+
+    space tag:hello "space time" tag:  tag:"pizza time" ಠ_ಠ "pizza:time" a:b:c
+*/
+
+start
+  = expression+
+
+expression
+  = e:operator whiteSpace {return e}
+  / e:textExpression whiteSpace {return e}
+
+operator
+  = op:safeWord ":" sub:textExpression? {return {operator: op, operand: sub} }
+
+textExpression
+  = word
+  / quotedPhrase
+
+safeWord
+  = letters:safeLetter+ {return letters.join('') }
+
+quotedPhrase
+  = '"' chars:words '"' {return chars.join('')}
+
+word
+  = letters:letter+ {return letters.join('') }
+
+words = [^\t\r\n"]+ // this could be defined using word, but this is simpler
+
+safeLetter = [^ \t\r\n":]
+
+letter = [^ \t\r\n"]
+
+whiteSpace = [ \t\r\n]*
